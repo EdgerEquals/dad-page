@@ -205,8 +205,24 @@ const RAIL_PERTH_KALGOORLIE = [[-31.94798,115.87337],[-31.94595,115.87627],[-31.
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+  function dotStyle(z) {
+    if (z <= 8) return { radius: 3, weight: 0.8 };
+    if (z <= 10) return { radius: 4, weight: 1.0 };
+    if (z === 11) return { radius: 5, weight: 1.25 };
+    return { radius: 6, weight: 1.5 };
+  }
+  let lastDotRadius = dotStyle(map.getZoom()).radius;
+  function updateDotSizes() {
+    const st = dotStyle(map.getZoom());
+    if (st.radius === lastDotRadius) return;
+    lastDotRadius = st.radius;
+    markers.forEach(m => m.setStyle(st));
+  }
+  map.on('zoomend', updateDotSizes);
+
   function makeMarker(r) {
-    const m = L.circleMarker([r.lat, r.lon], { radius: 6, weight: 1.5, color: '#222', fillColor: COLORS[r.cat], fillOpacity: 0.85 });
+    const st = dotStyle(map.getZoom());
+    const m = L.circleMarker([r.lat, r.lon], { radius: st.radius, weight: st.weight, color: '#222', fillColor: COLORS[r.cat], fillOpacity: 0.85 });
     m.on('click', () => { lastMarkerClick = Date.now(); openDetail(r); });
     markers.set(r.id, m);
     return m;
